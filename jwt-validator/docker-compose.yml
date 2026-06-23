@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  jwt-validator:
+    build: .
+    container_name: jwt-validator
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=default
+      - JAVA_OPTS=-XX:MaxRAMPercentage=75.0
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - jwt-validator
+    networks:
+      - monitoring
+
+networks:
+  monitoring:
+    driver: bridge
